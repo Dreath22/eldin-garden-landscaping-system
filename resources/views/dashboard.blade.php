@@ -54,38 +54,16 @@
               <p>Current and past inquiries for your outdoor projects.</p>
           </div>
           
-          <?php if (empty($userQuotes)): ?>
-              <div class="profile-card" style="text-align: center; padding: 3rem;">
-                  <i class="fas fa-clipboard-list" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block;"></i>
-                  <p style="color: var(--text-gray);">You haven't requested any quotes yet.</p>
-                  <a href="contact.php" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Request a Free Quote</a>
-              </div>
-          <?php else: ?>
-              <div class="requests-container">
-                  <?php foreach ($userQuotes as $quote): ?>
-                      <div class="profile-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden; border: 1px solid #e2e8f0;">
-                          <!-- Card Header -->
-                          <div style="background: #f8fafc; padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
-                              <h4 style="margin: 0; color: var(--primary-green);"><?php echo htmlspecialchars($quote['service']); ?></h4>
-                              <span style="font-size: 0.85rem; color: var(--text-gray);"><i class="far fa-calendar-alt"></i> <?php echo date('M d, Y', strtotime($quote['created_at'])); ?></span>
-                          </div>
-                          <!-- Card Body -->
-                          <div style="padding: .5rem;">
-                              <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-                                  <div><p style="font-size: 0.85rem; font-weight: 700; color: var(--text-gray); text-transform: uppercase; margin-bottom: 5px;">Project Details <span style="background-color: lightgray; padding: 0.25rem 0.5rem; border-radius: 10px;"><?php echo htmlspecialchars($quote['booking_code']); ?></span></p>
-                                  <p style="color: var(--text-dark); line-height: 1.5;"><?php echo nl2br(htmlspecialchars($quote['message'])); ?></p></div>
-                                  <button class="more-details" data-id="<?php echo htmlspecialchars($quote['id']); ?>" style="font-size: 0.85rem;background-color: lightgray; padding: 0.25rem 0.5rem; border-radius: 10px;">more details</button>
-                              </div>
-                              <!-- <div style="display: flex; gap: 1rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
-                                  <span class="status-badge pending">Status: Reviewing</span>
-                                  <span class="status-badge active" style="background: #f1f5f9; color: #475569;">Admin: Pending</span>
-                              </div> -->
-                          </div>
-                      </div>
-                  <?php endforeach; ?>
-              </div>
-          <?php endif; ?>
-        
+          
+          <div class="profile-card" style="text-align: center; padding: 3rem;" id="userQuoteFallback">
+              <i class="fas fa-clipboard-list" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block;"></i>
+              <p style="color: var(--text-gray);">You haven't requested any quotes yet.</p>
+              <a href="contact.php" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Request a Free Quote</a>
+          </div>
+          <div class="requests-container" style="display: none">
+          </div>
+          
+        </div>
         <!-- User Bookings Section -->
         <div style="margin-top: 3rem;">
           <h3 style="margin-bottom: 1.5rem; color: var(--text-dark); font-size: 1.5rem;">Your Bookings</h3>
@@ -537,14 +515,34 @@ const renderPortfolios = (dataArray, htmlTemplate, elementSelector, maxItems = 3
     targetElement.innerHTML = accumulatedHtml;
     targetElement.style.display="block";
 };
-document.addEventListener('DOMContentLoaded', function() {
-    // 1. Capture dynamic collection objects directly out of your backend Eloquent response
-    const myBookings = {!! json_encode($bookings) !!};
-    
-    // 2. Filter out inquiries if required, or keep everything
-    const activeDashboardBookings = myBookings//.filter(b => b.status.toLowerCase() !== 'consulation');
 
-    // 3. Render cleanly using your DRY architectural pipeline strategy!
+//if there were no data then do a fallback into this #userQuoteFallback make it visible else not 
+
+//Container of this: class="requests-container"
+<div class="profile-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden; border: 1px solid #e2e8f0;">
+    <!-- Card Header -->
+    <div style="background: #f8fafc; padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+        <h4 style="margin: 0; color: var(--primary-green);"><?php echo htmlspecialchars($quote['service']); ?></h4>
+        <span style="font-size: 0.85rem; color: var(--text-gray);"><i class="far fa-calendar-alt"></i> <?php echo date('M d, Y', strtotime($quote['created_at'])); ?></span>
+    </div>
+    <!-- Card Body -->
+    <div style="padding: .5rem;">
+        <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
+            <div><p style="font-size: 0.85rem; font-weight: 700; color: var(--text-gray); text-transform: uppercase; margin-bottom: 5px;">Project Details <span style="background-color: lightgray; padding: 0.25rem 0.5rem; border-radius: 10px;"><?php echo htmlspecialchars($quote['booking_code']); ?></span></p>
+            <p style="color: var(--text-dark); line-height: 1.5;"><?php echo nl2br(htmlspecialchars($quote['message'])); ?></p></div>
+            <button class="more-details" data-id="<?php echo htmlspecialchars($quote['id']); ?>" style="font-size: 0.85rem;background-color: lightgray; padding: 0.25rem 0.5rem; border-radius: 10px;">more details</button>
+        </div>
+        <!-- <div style="display: flex; gap: 1rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
+            <span class="status-badge pending">Status: Reviewing</span>
+            <span class="status-badge active" style="background: #f1f5f9; color: #475569;">Admin: Pending</span>
+        </div> -->
+    </div>
+</div>
+
+
+document.addEventListener('DOMContentLoaded', function() {
+    const myBookings = {!! json_encode($bookings) !!};
+    const activeDashboardBookings = myBookings.filter(b => b.status.toLowerCase() !== 'consulation');
     renderPortfolios(
         activeDashboardBookings, 
         clientBookingCardTemplate, 
