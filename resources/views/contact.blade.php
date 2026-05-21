@@ -77,7 +77,20 @@
         @endguest
 
 
-        <form action="contact.php" method="POST">
+        <form aaction="{{ route('contact.store') }}" method="POST">
+            @csrf
+
+            <!-- Display Validation Errors if any exist -->
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                   
+                    <ul>
+                        @foreach ($errors->all() as $error)
+                            <li style="color: red;">{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
           <div x-data="{ 
               serviceData: '', 
               sqm: 0,
@@ -93,8 +106,11 @@
                     placeholder="Enter your full name" 
                     value="{{ old('name', auth()->user()->name) }}" 
                     required>
+                <!-- Target ONLY the 'name' error -->
                 @error('name')
-                    <span class="text-danger">{{ $message }}</span>
+                    <span class="text-danger" style="color: red; display: block; font-size: 0.85rem; margin-top: 5px;">
+                        {{ $message }}
+                    </span>
                 @enderror
             </div>
 
@@ -113,7 +129,9 @@
                     placeholder="Enter your phone number" 
                     value="{{ old('phone', auth()->user()->phone_number) }}">
                 @error('phone')
-                    <span class="text-danger">{{ $message }}</span>
+                    <span class="text-danger" style="color: red; display: block; font-size: 0.85rem; margin-top: 5px;">
+                        {{ $message }}
+                    </span>
                 @enderror
             </div>
 
@@ -126,7 +144,9 @@
                     value="{{ old('address', auth()->user()->address) }}" 
                     required>
                 @error('address')
-                    <span class="text-danger">{{ $message }}</span>
+                    <span class="text-danger" style="color: red; display: block; font-size: 0.85rem; margin-top: 5px;">
+                        {{ $message }}
+                    </span>
                 @enderror
             </div>
 
@@ -147,10 +167,11 @@
                     @endforeach
                 </select>
                 @error('service_dropdown')
-                    <span class="text-danger">{{ $message }}</span>
+                    <span class="text-danger" style="color: red; display: block; font-size: 0.85rem; margin-top: 5px;">
+                        {{ $message }}
+                    </span>
                 @enderror
             </div>
-
 
           <!-- AREA SPINNER -->
           <div class="form-group mb-6">
@@ -198,6 +219,11 @@
                 </button>
                 
             </div>
+            @error('sqm')
+                <span class="text-danger" style="color: red; display: block; font-size: 0.85rem; margin-top: 5px;">
+                    {{ $message }}
+                </span>
+            @enderror
         </div>
           <!-- AUTO-CALCULATING DYNAMIC OUTPUT -->
           <div class="form-group bg-emerald-50 p-4 rounded-2xl border border-emerald-100 flex justify-between items-center">
@@ -207,8 +233,6 @@
             </div>
             <div class="text-right">
               <p class="text-[12px] text-emerald-600">Approx. {{ config('company.currency') }}<span x-text="(sqm * basePrice).toFixed(2)">0.00</span>/sqm</p>
-              <input type="hidden" name="approx-value" id="approx-value" />
-              <input type="hidden" name="estimated-cost-input" id="estimated-cost-input" value="0" />
             </div>
           </div>
 

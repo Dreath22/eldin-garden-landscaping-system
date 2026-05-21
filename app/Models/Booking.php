@@ -10,10 +10,15 @@ class Booking extends Model
     protected $fillable = [
         'service_id',
         'user_id',
+        'tiedName',
+        'tiedAddress',
         'start_at',
+        'appointment_date',
         'end_at',
         'status',
         'payment_status',
+        'currentBasePrice_per_sqm',
+        'sqm',
         'total_price',
         'notes',
         'is_seen'
@@ -21,8 +26,9 @@ class Booking extends Model
 
     // Cast the timing strings to Carbon instances automatically
     protected $casts = [
-        'start_at' => 'datetime',
-        'end_at' => 'datetime',
+        'start_at'         => 'datetime',
+        'appointment_date' => 'datetime',
+        'end_at'           => 'datetime',
     ];
 
     /**
