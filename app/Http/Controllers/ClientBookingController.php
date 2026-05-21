@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Http\Requests\UpdateBookingStatusRequest;
+
 class ClientBookingController extends Controller
 {
     /**
@@ -13,14 +15,31 @@ class ClientBookingController extends Controller
     public function index(Request $request)
     {   
         $user = $request->user();
-        $consultaion = Booking::where('user_id', $user->id)
+        $consultaion = Booking::with('service')
+                              ->where('user_id', $user->id)
                               ->where('status', 'consulation')
                               ->paginate(6);
-        $bookings = Booking::where('user_id', $user->id)
+        $bookings = Booking::with('service')
+                           ->where('user_id', $user->id)
                            ->where('status', '!=', 'consulation')
                            ->paginate(6);
 
         return view('dashboard', compact('bookings', 'consultaion', 'user'));
+    }
+
+    /**
+     * Update the booking status.
+     */
+    public function updateStatus(UpdateBookingStatusRequest $request, Booking $booking)
+    {
+        $validated = $request->validated();
+
+        $booking->update([
+            'status' => $validated['status'],
+            'notes' => $validated['notes'] ?? $booking->notes,
+        ]);
+
+        return redirect()->back()->with('success', 'Booking status updated successfully.');
     }
 
     /**

@@ -35,6 +35,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');//i want to add this to this:[ClientBookingController::class, 'index']
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::patch('/bookings/{booking}/status', [ClientBookingController::class, 'updateStatus'])->name('bookings.update-status');
 });
 
 require __DIR__.'/auth.php';
