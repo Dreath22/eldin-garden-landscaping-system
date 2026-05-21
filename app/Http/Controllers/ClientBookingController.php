@@ -13,9 +13,14 @@ class ClientBookingController extends Controller
     public function index(Request $request)
     {   
         $user = $request->user();
-        $userId = Auth::id();
-        $bookings = Booking::where('user_id', $userId)->get();
-        return view('dashboard', compact('bookings', 'user'));
+        $consultaion = Booking::where('user_id', $user->id)
+                              ->where('status', 'consulation')
+                              ->paginate(6);
+        $bookings = Booking::where('user_id', $user->id)
+                           ->where('status', '!=', 'consulation')
+                           ->paginate(6);
+
+        return view('dashboard', compact('bookings', 'consultaion', 'user'));
     }
 
     /**

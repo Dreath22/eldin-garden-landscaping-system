@@ -5,7 +5,7 @@
         <img src="https://ui-avatars.com/api/?name=<?php echo urlencode($user['name']); ?>&background=random" alt="User Avatar">
       </div>
       <div class="profile-info">
-        <h1>Welcome, <?php echo htmlspecialchars(explode(' ', $user['name'])[0]); ?>!</h1>
+        <h1>Welcome, <?php echo htmlspecialchars(explode(' ', $user['name'])[0]); ?>! your id is {{$user->id}}</h1>
         <p>Manage your account settings and track your landscaping projects.</p>
       </div>
     </div>
@@ -55,12 +55,20 @@
           </div>
           
           
-          <div class="profile-card" style="text-align: center; padding: 3rem;" id="userQuoteFallback">
+          <div class="profile-card" style="text-align: center; padding: 3rem; display: none;" id="requests-empty">
               <i class="fas fa-clipboard-list" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem; display: block;"></i>
               <p style="color: var(--text-gray);">You haven't requested any quotes yet.</p>
               <a href="contact.php" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Request a Free Quote</a>
           </div>
-          <div class="requests-container" style="display: none">
+          <div class="text-center py-8" id="request-loading">
+              <div class="spinner" style="margin: 0 auto 1rem;"></div>
+              <p style="color: var(--text-gray);">Loading your Consultation...</p>
+            </div>
+          <div class="requests-container" id="requests-container" style="display: none">
+            <div id="requests-list"></div>
+              <!-- Booking cards will be inserted here -->
+               <div class="pagination-wrapper" style="display: flex; justify-content: center;">
+              {{ $consultaion->links('vendor.pagination.tailwind') }}
           </div>
           
         </div>
@@ -78,8 +86,12 @@
               <p style="color: var(--text-gray);">No bookings found</p>
               <a href="contact.php" class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Request a Quote</a>
             </div>
-            <div id="bookings-list" style="display: none;">
+            <div id="bookings-container" style="display: none;">
+              <div id="bookings-list"></div>
               <!-- Booking cards will be inserted here -->
+               <div class="pagination-wrapper" style="display: flex; justify-content: center;">
+              {{ $bookings->links('vendor.pagination.tailwind') }}
+            </div>
             </div>
           </div>
         </div>
@@ -361,7 +373,7 @@
     </div>
   </div>
   <script>
-    const bookingRowData = (data) => {
+const bookingRowData = (data) => {
     // 1. Format date cleanly to human-readable form
     const displayDate = data.appointment_date 
         ? new Date(data.appointment_date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) 
@@ -402,8 +414,55 @@
         rawStatus: statusLower
     };
 };
+const clientQuoteCardTemplate = (data, loaderElement) => {
+    // 1. Format date safely
+    const displayDate = data.created_at 
+        ? new Date(data.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) 
+        : 'TBD';
 
-const clientBookingCardTemplate = (data) => {
+    // 2. Safely parse multi-line message strings
+    const rawMessage = data.message || '';
+    const formattedMessage = rawMessage.replace(/\n/g, '<br>');
+
+    // 3. Fallbacks for missing structures
+    const serviceName = data.service || 'Requested Service';
+    const bookingCode = data.booking_code || 'N/A';
+    const quoteId = data.id || '';
+
+
+    return `
+      <div class="profile-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden; border: 1px solid #e2e8f0; border-radius: 8px;">
+        <!-- Card Header -->
+        <div style="background: #f8fafc; padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+          <h4 style="margin: 0; color: var(--primary-green); font-weight: 700;">${serviceName}</h4>
+          <span style="font-size: 0.85rem; color: var(--text-gray);">
+            <i class="far fa-calendar-alt"></i> ${displayDate}
+          </span>
+        </div>
+        
+        <!-- Card Body -->
+        <div style="padding: 1.5rem;">
+          <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+            <div>
+              <p style="font-size: 0.85rem; font-weight: 700; color: var(--text-gray); text-transform: uppercase; margin-bottom: 5px; margin-top: 0;">
+                Project Details 
+                <span style="background-color: #e2e8f0; padding: 0.25rem 0.5rem; border-radius: 10px; margin-left: 5px; font-weight: 600; text-transform: none; color: var(--text-dark);">
+                  ${bookingCode}
+                </span>
+              </p>
+              <p style="color: var(--text-dark); line-height: 1.5; margin: 0;">
+                ${formattedMessage}
+              </p>
+            </div>
+            <button class="more-details" data-id="${quoteId}" style="font-size: 0.85rem; background-color: #e2e8f0; padding: 0.4rem 0.75rem; border-radius: 10px; border: none; cursor: pointer; white-space: nowrap; transition: background 0.2s;">
+              more details
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+};
+const clientBookingCardTemplate = (data, loaderElement) => {
     const rowInfo = bookingRowData(data);
     console.log(rowInfo)
     // Safely structure notes layout lines
@@ -416,7 +475,6 @@ const clientBookingCardTemplate = (data) => {
     const cancelButtonMarkup = showCancelButton 
         ? `<button onclick="cancelBooking(${rowInfo.id})" style="font-size: 0.85rem; background-color: #ef4444; color: white; padding: 0.5rem 1rem; border-radius: 8px; border: none; cursor: pointer;"><i class="fas fa-times"></i> Cancel Booking</button>` 
         : '';
-    document.querySelector("#bookings-loading").style.display = 'none';
     return `
       <div class="profile-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden; border: 1px solid #e2e8f0; border-radius:8px;">
         <!-- Card Header -->
@@ -489,65 +547,55 @@ const clientBookingCardTemplate = (data) => {
       </div>
     `;
 };
-const renderPortfolios = (dataArray, htmlTemplate, elementSelector, maxItems = 3) => {
+
+
+const renderBookings = (dataArray, htmlTemplate, containerSelector, elementSelector, loader, fallbackelementSelector=null) => {
+  console.log(dataArray)
     const targetElement = document.getElementById(elementSelector);
+    const fallbackElement = document.getElementById(fallbackelementSelector);
     if (!targetElement) return;
 
     // FALLBACK: If the array is empty, display an empty state banner immediately
     if (!dataArray || dataArray.length === 0) {
-        targetElement.innerHTML = `
-            <div style="text-align: center; padding: 2rem; color: #64748b; background: #f8fafc; border: 1px dashed #e2e8f0; border-radius: 8px;">
-                <i class="far fa-folder-open" style="font-size: 2rem; margin-bottom: 0.5rem; display: block;"></i>
-                <p style="margin: 0;">No booking history or active project details found.</p>
-            </div>
-        `;
+        document.querySelector(loader).style.display = 'none';
+        targetElement.style.display = 'none';
+        fallbackElement.style.display = 'block';
         return;
     }
 
     // Process loop normally if records exist...
     let accumulatedHtml = '';
-    const itemsToProcess = Math.min(maxItems, dataArray.length);
     
-    for (let i = 0; i < itemsToProcess; i++) {
+    for (let i = 0; i < dataArray.length; i++) {
         accumulatedHtml += htmlTemplate(dataArray[i]);
     }
     console.log("htm: ", accumulatedHtml)
+    document.querySelector(loader).style.display = 'none';
     targetElement.innerHTML = accumulatedHtml;
-    targetElement.style.display="block";
+    document.querySelector(containerSelector).style.display="block";
 };
 
-//if there were no data then do a fallback into this #userQuoteFallback make it visible else not 
-
-//Container of this: class="requests-container"
-<div class="profile-card" style="margin-bottom: 1.5rem; padding: 0; overflow: hidden; border: 1px solid #e2e8f0;">
-    <!-- Card Header -->
-    <div style="background: #f8fafc; padding: 1.25rem 1.5rem; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
-        <h4 style="margin: 0; color: var(--primary-green);"><?php echo htmlspecialchars($quote['service']); ?></h4>
-        <span style="font-size: 0.85rem; color: var(--text-gray);"><i class="far fa-calendar-alt"></i> <?php echo date('M d, Y', strtotime($quote['created_at'])); ?></span>
-    </div>
-    <!-- Card Body -->
-    <div style="padding: .5rem;">
-        <div style="margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-            <div><p style="font-size: 0.85rem; font-weight: 700; color: var(--text-gray); text-transform: uppercase; margin-bottom: 5px;">Project Details <span style="background-color: lightgray; padding: 0.25rem 0.5rem; border-radius: 10px;"><?php echo htmlspecialchars($quote['booking_code']); ?></span></p>
-            <p style="color: var(--text-dark); line-height: 1.5;"><?php echo nl2br(htmlspecialchars($quote['message'])); ?></p></div>
-            <button class="more-details" data-id="<?php echo htmlspecialchars($quote['id']); ?>" style="font-size: 0.85rem;background-color: lightgray; padding: 0.25rem 0.5rem; border-radius: 10px;">more details</button>
-        </div>
-        <!-- <div style="display: flex; gap: 1rem; border-top: 1px solid #f1f5f9; padding-top: 1rem;">
-            <span class="status-badge pending">Status: Reviewing</span>
-            <span class="status-badge active" style="background: #f1f5f9; color: #475569;">Admin: Pending</span>
-        </div> -->
-    </div>
-</div>
 
 
 document.addEventListener('DOMContentLoaded', function() {
-    const myBookings = {!! json_encode($bookings) !!};
-    const activeDashboardBookings = myBookings.filter(b => b.status.toLowerCase() !== 'consulation');
-    renderPortfolios(
-        activeDashboardBookings, 
-        clientBookingCardTemplate, 
-        'bookings-list', 
-        10
+    const myBookings = {!! json_encode($bookings) !!}.data;
+    const userQuotesData = {!! json_encode($consultaion) !!}.data;
+    renderBookings(
+        myBookings, 
+        clientBookingCardTemplate,
+        '#bookings-container',
+        'bookings-list',
+        '#bookings-loading',
+        'bookings-empty'
+    );
+
+    renderBookings(
+        userQuotesData, 
+        clientQuoteCardTemplate, 
+        '#requests-container',
+        'requests-list',
+        '#request-loading',
+        'requests-empty'
     );
 });
 </script>

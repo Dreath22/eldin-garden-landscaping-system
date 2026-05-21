@@ -15,7 +15,6 @@ class BookingController extends Controller
      */
     public function index()
     {
-        
         return response()->json(Auth::user()->bookings);
     }
 
