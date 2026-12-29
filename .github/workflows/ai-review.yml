@@ -1,5 +1,9 @@
 name: AI Review
 on:
+  push:
+    paths-ignore:
+      - '.github/**'
+      - '**.md'
   pull_request:
     types: [opened, reopened, ready_for_review, synchronize]
   issue_comment:
